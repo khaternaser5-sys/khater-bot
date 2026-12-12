@@ -149,6 +149,38 @@ async def on_text(message: Message) -> None:
                 cleanup(result["path"])
 
 
+async def selftest(request: web.Request) -> web.Response:
+    """Guarded probe: fetch a link from the server itself and report what happened.
+
+    GET /selftest?secret=WEBHOOK_SECRET&url=...
+    Returns metadata only, never the file. Used to check which platforms a
+    datacenter IP can actually reach.
+    """
+    if request.query.get("secret") != WEBHOOK_SECRET:
+        return web.Response(status=403, text="forbidden")
+    url = request.query.get("url", "")
+    if not url.startswith("http"):
+        return web.json_response({"error": "bad url"}, status=400)
+    started = time.time()
+    try:
+        result = await asyncio.to_thread(fetch_media, url, MAX_UPLOAD_BYTES)
+    except DownloadError as exc:
+        return web.json_response({"ok": False, "error": str(exc)}, status=502)
+    except Exception as exc:  # noqa: BLE001
+        return web.json_response({"ok": False, "error": type(exc).__name__}, status=500)
+    payload = {
+        "ok": True,
+        "title": result["title"],
+        "duration": result["duration"],
+        "width": result["width"],
+        "height": result["height"],
+        "bytes": result["size"],
+        "seconds": round(time.time() - started, 1),
+    }
+    cleanup(result["path"])
+    return web.json_response(payload)
+
+
 async def health(_: web.Request) -> web.Response:
     return web.Response(text="ok")
 
@@ -179,6 +211,7 @@ def main() -> None:
     app = web.Application()
     app.router.add_get("/", index)
     app.router.add_get("/health", health)
+    app.router.add_get("/selftest", selftest)
     app.on_startup.append(on_startup)
     app.on_shutdown.append(on_shutdown)
 
