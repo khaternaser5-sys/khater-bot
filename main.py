@@ -4,6 +4,7 @@ Send it a public video link (YouTube, Facebook, TikTok, Instagram, X ...) and it
 sends the video file back. Webhook mode, so it survives free hosts that sleep.
 """
 import asyncio
+import hashlib
 import logging
 import os
 import time
@@ -23,7 +24,11 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 log = logging.getLogger("khater-bot")
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
-WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "khater-bot-secret").strip()
+RAW_SECRET = os.environ.get("WEBHOOK_SECRET", "khater-bot-secret").strip()
+# Telegram only accepts A-Z a-z 0-9 _ - . in a webhook secret token, and hosts
+# generate values with other characters, so the webhook secret is a hash of the
+# env var: same input, same path, always a legal token.
+WEBHOOK_SECRET = hashlib.sha256(RAW_SECRET.encode()).hexdigest()[:48]
 PUBLIC_URL = (os.environ.get("WEBHOOK_URL") or os.environ.get("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
 PORT = int(os.environ.get("PORT", "8080"))
 MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "49"))
@@ -156,7 +161,7 @@ async def selftest(request: web.Request) -> web.Response:
     Returns metadata only, never the file. Used to check which platforms a
     datacenter IP can actually reach.
     """
-    if request.query.get("secret") != WEBHOOK_SECRET:
+    if request.query.get("secret") != RAW_SECRET:
         return web.Response(status=403, text="forbidden")
     url = request.query.get("url", "")
     if not url.startswith("http"):
