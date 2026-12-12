@@ -170,7 +170,9 @@ async def selftest(request: web.Request) -> web.Response:
     try:
         result = await asyncio.to_thread(fetch_media, url, MAX_UPLOAD_BYTES)
     except DownloadError as exc:
-        return web.json_response({"ok": False, "error": str(exc)}, status=502)
+        return web.json_response(
+            {"ok": False, "error": str(exc), "detail": getattr(exc, "detail", "")}, status=502
+        )
     except Exception as exc:  # noqa: BLE001
         return web.json_response({"ok": False, "error": type(exc).__name__}, status=500)
     payload = {
