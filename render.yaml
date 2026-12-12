@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: khater-bot
+    runtime: docker
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: BOT_TOKEN
+        sync: false
+      - key: WEBHOOK_SECRET
+        generateValue: true
+      - key: MAX_UPLOAD_MB
+        value: "49"
+      - key: COOLDOWN_SECONDS
+        value: "30"
+      - key: PER_HOUR
+        value: "20"
+      - key: COOKIES_B64
+        sync: false
