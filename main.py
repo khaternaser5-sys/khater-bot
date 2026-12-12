@@ -161,7 +161,7 @@ async def selftest(request: web.Request) -> web.Response:
     Returns metadata only, never the file. Used to check which platforms a
     datacenter IP can actually reach.
     """
-    if request.query.get("secret") != RAW_SECRET:
+    if request.query.get("secret") not in (RAW_SECRET, WEBHOOK_SECRET):
         return web.Response(status=403, text="forbidden")
     url = request.query.get("url", "")
     if not url.startswith("http"):
