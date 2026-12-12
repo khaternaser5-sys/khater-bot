@@ -38,7 +38,11 @@ BASE_OPTS = {
 
 
 class DownloadError(Exception):
-    """Friendly, user-facing failure."""
+    """Friendly, user-facing failure, with the raw extractor error kept for logs."""
+
+    def __init__(self, message: str, detail: str = "") -> None:
+        super().__init__(message)
+        self.detail = detail
 
 
 def _write_cookies_from_env() -> None:
@@ -194,7 +198,7 @@ def fetch_media(url: str, max_bytes: int) -> dict:
         }
 
     if last_error is not None:
-        raise DownloadError(_human_error(last_error))
+        raise DownloadError(_human_error(last_error), str(last_error)[:300])
     raise DownloadError("مقدرتش أنزّل الفيديو ده.")
 
 
